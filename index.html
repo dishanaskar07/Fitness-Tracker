@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PULSE - Advanced AI Fitness Companion</title>
+    <!-- Meta tags for SEO -->
+    <meta name="description"
+        content="PULSE is a modern web-based AI Fitness Tracker that uses computer vision to track exercises, count repetitions, analyze posture, and logs workouts locally.">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;900&display=swap"
+        rel="stylesheet">
+
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+        crossorigin="anonymous" referrerpolicy="no-referrer">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- MediaPipe Pose and Camera utilities -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+
+    <!-- Chart.js for analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" crossorigin="anonymous"></script>
+</head>
+
+<body>
+    <!-- Top Progress Indicator / Voice announcement indicator -->
+    <div id="voice-indicator" class="voice-indicator">
+        <i class="fa-solid fa-volume-high"></i> <span id="voice-text">Voice Guide Enabled</span>
+    </div>
+
+    <!-- Navigation Header -->
+    <header class="main-header glass-panel">
+        <div class="header-container">
+            <a href="#" class="logo">
+                <span class="logo-pulse"><i class="fa-solid fa-bolt-lightning"></i></span>
+                <span class="logo-text">PULSE<span class="accent-text">.AI</span></span>
+            </a>
+
+            <nav class="main-nav" id="main-nav">
+                <ul>
+                    <li><a href="#home" class="nav-link active" id="nav-home">Home</a></li>
+                    <li><a href="#exercises" class="nav-link" id="nav-exercises">Exercises</a></li>
+                    <li><a href="#dashboard" class="nav-link" id="nav-dashboard">Dashboard</a></li>
+                    <li><a href="#tools" class="nav-link" id="nav-tools">Tools</a></li>
+                    <li><a href="#about" class="nav-link" id="nav-about">About</a></li>
+                </ul>
+            </nav>
+
+            <div class="header-actions">
+                <!-- Theme Toggle Button -->
+                <button id="theme-toggle" class="theme-toggle-btn glass-btn" aria-label="Toggle light and dark mode">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+                <!-- Quick Daily Goal Ring -->
+                <div class="quick-goal-progress" id="quick-goal-trigger" title="Daily Goal Status">
+                    <svg class="progress-ring-svg" width="36" height="36">
+                        <circle class="progress-ring-circle-bg" cx="18" cy="18" r="14"></circle>
+                        <circle class="progress-ring-circle" id="nav-goal-ring" cx="18" cy="18" r="14"></circle>
+                    </svg>
+                    <span class="quick-goal-text" id="quick-goal-percent">0%</span>
+                </div>
+                <!-- Mobile Navigation Toggle -->
+                <button class="mobile-menu-toggle glass-btn" id="mobile-menu-toggle" aria-label="Toggle menu">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <!-- Section: Home (Hero) -->
+        <section id="home" class="hero-section active-section">
+            <div class="hero-glow-1"></div>
+            <div class="hero-glow-2"></div>
+            <div class="hero-content">
+                <div class="badge-container">
+                    <span class="badge neon-glow-border"><i class="fa-solid fa-microchip"></i> Real-time AI Pose
+                        Tracking</span>
+                </div>
+                <h1 class="hero-title">TRANSFORM YOUR BODY, <br>GUIDED BY <span class="neon-text">INTELLIGENT AI</span>
+                </h1>
+                <p class="hero-description">
+                    Unleash your full potential with PULSE.AI. Experience real-time webcam exercise detection, posture
+                    analysis, calorie calculations, and synthetic coaching feedback—completely local, safe, and
+                    frame-rate optimized.
+                </p>
+                <div class="hero-ctas">
+                    <a href="#exercises" class="btn btn-primary btn-glow" id="cta-start-workout">
+                        <i class="fa-solid fa-play"></i> Start Workout
+                    </a>
+                    <a href="#dashboard" class="btn btn-secondary">
+                        <i class="fa-solid fa-chart-line"></i> View Dashboard
+                    </a>
+                </div>
+
+                <!-- Quick Stats row -->
+                <div class="hero-stats-grid">
+                    <div class="hero-stat-card glass-card">
+                        <div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-value">5+</span>
+                            <span class="stat-label">Core Exercises</span>
+                        </div>
+                    </div>
+                    <div class="hero-stat-card glass-card">
+                        <div class="stat-icon"><i class="fa-solid fa-video"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-value">100%</span>
+                            <span class="stat-label">On-Device Privacy</span>
+                        </div>
+                    </div>
+                    <div class="hero-stat-card glass-card">
+                        <div class="stat-icon"><i class="fa-solid fa-fire"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="total-kcal-burned-hero">0</span>
+                            <span class="stat-label">Total Kcal Burned</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section: Exercises -->
+        <section id="exercises" class="exercises-section container-padding">
+            <div class="section-header text-center">
+                <span class="section-subtitle">Core Programs</span>
+                <h2 class="section-title">CHOOSE YOUR WORKOUT</h2>
+                <div class="neon-divider"></div>
+            </div>
+
+            <!-- Profile Settings Panel before exercise start -->
+            <div class="user-settings-panel glass-card">
+                <div class="panel-header">
+                    <h3><i class="fa-solid fa-sliders"></i> Workout Settings</h3>
+                    <p>Customize parameters to optimize posture feedback and calorie estimation accuracy.</p>
+                </div>
+                <div class="settings-grid">
+                    <div class="input-group">
+                        <label for="user-weight"><i class="fa-solid fa-weight-scale"></i> Weight (kg)</label>
+                        <input type="number" id="user-weight" min="30" max="250" value="70">
+                    </div>
+                    <div class="input-group">
+                        <label for="daily-kcal-goal"><i class="fa-solid fa-bullseye"></i> Daily Calorie Goal
+                            (kcal)</label>
+                        <input type="number" id="daily-kcal-goal" min="50" max="5000" value="300">
+                    </div>
+                    <div class="input-group">
+                        <label for="voice-gender"><i class="fa-solid fa-microphone"></i> Audio Prompts</label>
+                        <select id="voice-settings">
+                            <option value="enabled">Voice Coach Enabled</option>
+                            <option value="disabled">Mute Voice Coach</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Exercise Card Selection Grid -->
+            <div class="exercises-grid">
+                <!-- Push-ups -->
+                <div class="exercise-card glass-card" data-exercise="pushups">
+                    <div class="card-image-placeholder">
+                        <i class="fa-solid fa-person-running"></i>
+                        <span class="exercise-icon-badge"><i class="fa-solid fa-dumbbell"></i></span>
+                    </div>
+                    <div class="card-body">
+                        <div class="card-meta">
+                            <span class="difficulty hard">Hard</span>
+                            <span class="met-info"><i class="fa-solid fa-fire"></i> MET: 8.0</span>
+                        </div>
+                        <h3>Push-ups</h3>
+                        <p>Build chest, shoulder, and core strength. Keep elbow flexion below 95 degrees and lock out at
+                            155+ degrees.</p>
+                        <ul class="exercise-keys">
+                            <li><i class="fa-solid fa-circle-nodes"></i> Focus points: Elbows & Back angle</li>
+                            <li><i class="fa-solid fa-shield-halved"></i> Privacy-first camera tracking</li>
+                        </ul>
+                        <button class="btn btn-accent btn-select-exercise" data-exercise="pushups">Select
+                            Exercise</button>
+                    </div>
+                </div>
+
+                <!-- Squats -->
+                <div class="exercise-card glass-card" data-exercise="squats">
+                    <div class="card-image-placeholder">
+                        <i class="fa-solid fa-child"></i>
+                        <span class="exercise-icon-badge"><i class="fa-solid fa-arrows-up-down"></i></span>
+                    </div>
+                    <div class="card-body">
+                        <div class="card-meta">
+                            <span class="difficulty medium">Medium</span>
+                            <span class="met-info"><i class="fa-solid fa-fire"></i> MET: 5.0</span>
+                        </div>
+                        <h3>Squats</h3>
+                        <p>Strengthen your lower body and core. Flex your knees below 100 degrees for optimal squat
+                            depth validation.</p>
+                        <ul class="exercise-keys">
+                            <li><i class="fa-solid fa-circle-nodes"></i> Focus points: Hip height & Knee flexion</li>
+                            <li><i class="fa-solid fa-shield-halved"></i> Live voice depth coach</li>
+                        </ul>
+                        <button class="btn btn-accent btn-select-exercise" data-exercise="squats">Select
+                            Exercise</button>
+                    </div>
+                </div>
+
+                <!-- Plank -->
+                <div class="exercise-card glass-card" data-exercise="plank">
+                    <div class="card-image-placeholder">
+                        <i class="fa-solid fa-align-justify"></i>
+                        <span class="exercise-icon-badge"><i class="fa-solid fa-stopwatch"></i></span>
+                    </div>
+                    <div class="card-body">
+                        <div class="card-meta">
+                            <span class="difficulty easy">Easy</span>
+                            <span class="met-info"><i class="fa-solid fa-fire"></i> MET: 3.0</span>
+                        </div>
+                        <h3>Plank</h3>
+                        <p>Core endurance hold. Keep your neck, hips, and ankles aligned. Detects sagging back or high
+                            pikes.</p>
+                        <ul class="exercise-keys">
+                            <li><i class="fa-solid fa-circle-nodes"></i> Focus points: Back straightness & hold time
+                            </li>
+                            <li><i class="fa-solid fa-shield-halved"></i> Posture warning system</li>
+                        </ul>
+                        <button class="btn btn-accent btn-select-exercise" data-exercise="plank">Select
+                            Exercise</button>
+                    </div>
+                </div>
+
+                <!-- Jumping Jacks -->
+                <div class="exercise-card glass-card" data-exercise="jumping_jacks">
+                    <div class="card-image-placeholder">
+                        <i class="fa-solid fa-person-walking-lucide"></i>
+                        <span class="exercise-icon-badge"><i class="fa-solid fa-wind"></i></span>
+                    </div>
+                    <div class="card-body">
+                        <div class="card-meta">
+                            <span class="difficulty medium">Medium</span>
+                            <span class="met-info"><i class="fa-solid fa-fire"></i> MET: 8.0</span>
+                        </div>
+                        <h3>Jumping Jacks</h3>
+                        <p>Full-body cardiovascular drill. Jump legs outwards and swing arms overhead, then return
+                            together.</p>
+                        <ul class="exercise-keys">
+                            <li><i class="fa-solid fa-circle-nodes"></i> Focus points: Arm sweep & Leg spread</li>
+                            <li><i class="fa-solid fa-shield-halved"></i> High energy counting engine</li>
+                        </ul>
+                        <button class="btn btn-accent btn-select-exercise" data-exercise="jumping_jacks">Select
+                            Exercise</button>
+                    </div>
+                </div>
+
+                <!-- Skipping -->
+                <div class="exercise-card glass-card" data-exercise="skipping">
+                    <div class="card-image-placeholder">
+                        <i class="fa-solid fa-person-running-fast"></i>
+                        <span class="exercise-icon-badge"><i class="fa-solid fa-rotate-left"></i></span>
+                    </div>
+                    <div class="card-body">
+                        <div class="card-meta">
+                            <span class="difficulty medium">Medium</span>
+                            <span class="met-info"><i class="fa-solid fa-fire"></i> MET: 10.0</span>
+                        </div>
+                        <h3>Skipping (Simulated)</h3>
+                        <p>Jumping rope without the rope. Track body bounces and hand oscillations. Extremely calorie
+                            dense.</p>
+                        <ul class="exercise-keys">
+                            <li><i class="fa-solid fa-circle-nodes"></i> Focus points: Vertical jump & wrist rotation
+                            </li>
+                            <li><i class="fa-solid fa-shield-halved"></i> Rhythm check alerts</li>
+                        </ul>
+                        <button class="btn btn-accent btn-select-exercise" data-exercise="skipping">Select
+                            Exercise</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Workout Arena Panel (Hidden until exercise selected) -->
+            <div id="workout-arena" class="workout-arena glass-card collapsed">
+                <div class="arena-header">
+                    <div class="selected-exercise-display">
+                        <span class="badge" id="active-exercise-badge">Active Exercise</span>
+                        <h3 id="active-exercise-title">Push-ups</h3>
+                    </div>
+                    <button class="close-arena-btn" id="close-arena-btn" aria-label="Cancel session">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="arena-main-layout">
+                    <!-- Left: Camera Viewer and skeleton overlay -->
+                    <div class="camera-wrapper" id="camera-container">
+                        <div class="camera-loader" id="camera-loader">
+                            <div class="spinner"></div>
+                            <p>Loading AI Pose Model and initializing camera...</p>
+                        </div>
+
+                        <!-- Video element (hidden, processed by canvas) -->
+                        <video id="webcam" playsinline style="display: none;"></video>
+
+                        <!-- Canvas overlay for skeleton and landmarks drawing -->
+                        <canvas id="skeleton-canvas" class="skeleton-canvas"></canvas>
+
+                        <!-- Live Coach Feedback Alert Box overlayed on screen -->
+                        <div class="coach-feedback-bubble" id="coach-feedback-box">
+                            <div class="feedback-icon"><i class="fa-solid fa-comment-dots"></i></div>
+                            <div class="feedback-text-wrap">
+                                <span class="feedback-label">AI Coach Feedback</span>
+                                <span class="feedback-msg" id="coach-msg">Align your joints to start...</span>
+                            </div>
+                        </div>
+
+                        <!-- Calibration / Guide Box overlay -->
+                        <div class="calibration-overlay" id="calibration-box">
+                            <div class="calibration-frame"></div>
+                            <span class="calibration-text">Position full body in frame</span>
+                        </div>
+                    </div>
+
+                    <!-- Right: HUD (Heads-Up Display) Panel -->
+                    <div class="hud-panel glass-panel">
+                        <!-- Upper statistics ring and count -->
+                        <div class="hud-metric-row">
+                            <div class="hud-metric-circle-container">
+                                <div class="calorie-ring-wrapper">
+                                    <svg class="calorie-ring-svg" width="120" height="120">
+                                        <circle class="calorie-ring-bg" cx="60" cy="60" r="50"></circle>
+                                        <circle class="calorie-ring-progress" id="session-calorie-ring" cx="60" cy="60"
+                                            r="50"></circle>
+                                    </svg>
+                                    <div class="calorie-ring-content">
+                                        <span class="large-metric" id="session-calories">0.0</span>
+                                        <span class="small-label">Kcal Burned</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="counter-display glass-card">
+                                <span class="counter-label" id="counter-metric-label">Repetitions</span>
+                                <span class="counter-value" id="session-reps">0</span>
+                                <div class="pose-accuracy" title="Pose Tracking confidence">
+                                    <i class="fa-solid fa-bullseye text-accent"></i> Accuracy: <span
+                                        id="pose-accuracy-val">0%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Middle statistics: Timer & Details -->
+                        <div class="hud-details-grid">
+                            <div class="detail-card glass-card">
+                                <div class="detail-icon"><i class="fa-solid fa-clock"></i></div>
+                                <div class="detail-info">
+                                    <span class="detail-label">Active Time</span>
+                                    <span class="detail-val" id="session-timer">00:00</span>
+                                </div>
+                            </div>
+                            <div class="detail-card glass-card">
+                                <div class="detail-icon"><i class="fa-solid fa-heart-pulse"></i></div>
+                                <div class="detail-info">
+                                    <span class="detail-label">Pace (Reps/Min)</span>
+                                    <span class="detail-val" id="session-pace">0.0</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- User State and Warning Logs -->
+                        <div class="posture-check-box glass-card">
+                            <div class="posture-header">
+                                <span><i class="fa-solid fa-magnifying-glass-chart"></i> Form Diagnostics</span>
+                                <span class="status-indicator-dot inactive" id="form-indicator-dot"></span>
+                            </div>
+                            <div class="diagnostics-log" id="diagnostics-log">
+                                <p class="diagnostic-entry warning"><i class="fa-solid fa-circle-info"></i> Waiting for
+                                    camera stream...</p>
+                            </div>
+                        </div>
+
+                        <!-- Workout Controls Panel -->
+                        <div class="workout-controls">
+                            <!-- Toggle Play/Pause -->
+                            <button class="btn btn-primary" id="btn-play-pause" disabled>
+                                <i class="fa-solid fa-play"></i> Start Workout
+                            </button>
+                            <!-- Finish Session -->
+                            <button class="btn btn-danger" id="btn-stop-session" disabled>
+                                <i class="fa-solid fa-square"></i> Finish
+                            </button>
+                        </div>
+
+                        <!-- Advanced Camera / Feature Controls -->
+                        <div class="arena-util-row">
+                            <button class="util-btn" id="btn-voice-toggle" title="Toggle Voice Coach">
+                                <i class="fa-solid fa-volume-high"></i>
+                            </button>
+                            <button class="util-btn" id="btn-beep-toggle" title="Toggle Completion Beep">
+                                <i class="fa-solid fa-bell"></i>
+                            </button>
+                            <button class="util-btn" id="btn-screenshot" title="Take Screenshot of Session" disabled>
+                                <i class="fa-solid fa-camera"></i>
+                            </button>
+                            <button class="util-btn" id="btn-fullscreen" title="Toggle Fullscreen" disabled>
+                                <i class="fa-solid fa-expand"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section: Dashboard / Analytics -->
+        <section id="dashboard" class="dashboard-section container-padding">
+            <div class="section-header text-center">
+                <span class="section-subtitle">Your Statistics</span>
+                <h2 class="section-title">WORKOUT ANALYTICS</h2>
+                <div class="neon-divider"></div>
+            </div>
+
+            <!-- Daily Goals Progress Grid -->
+            <div class="goals-grid">
+                <div class="goal-card glass-card">
+                    <div class="goal-header">
+                        <h4>Daily Calorie Target</h4>
+                        <span class="goal-fraction" id="goal-cal-fraction">0 / 300 kcal</span>
+                    </div>
+                    <div class="goal-progress-bar-container">
+                        <div class="goal-progress-bar" id="goal-cal-bar" style="width: 0%"></div>
+                    </div>
+                    <p class="goal-summary-text" id="goal-cal-message">Set your weight & targets above to generate
+                        real-time metrics!</p>
+                </div>
+
+                <div class="goal-card glass-card">
+                    <div class="goal-header">
+                        <h4>Active Exercises Goal</h4>
+                        <span class="goal-fraction" id="goal-ex-fraction">0 / 3 sessions</span>
+                    </div>
+                    <div class="goal-progress-bar-container">
+                        <div class="goal-progress-bar" id="goal-ex-bar" style="width: 0%"></div>
+                    </div>
+                    <p class="goal-summary-text" id="goal-ex-message">Complete 3 workouts today to hit your workout
+                        streak goal.</p>
+                </div>
+            </div>
+
+            <!-- Analytic Visualizer Grid -->
+            <div class="analytics-layout-grid">
+                <!-- Chart.js Container -->
+                <div class="chart-container glass-card">
+                    <div class="chart-header">
+                        <h3><i class="fa-solid fa-chart-area"></i> Calorie Burn Trend</h3>
+                        <div class="chart-controls">
+                            <span class="chart-badge">Last 7 Sessions</span>
+                        </div>
+                    </div>
+                    <div class="chart-wrapper-inner">
+                        <canvas id="progress-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Recent Workouts Table -->
+                <div class="workout-history-container glass-card">
+                    <div class="history-header">
+                        <h3><i class="fa-solid fa-clock-rotate-left"></i> Workout History</h3>
+                        <button class="btn btn-secondary btn-sm" id="btn-clear-history">Clear All</button>
+                    </div>
+                    <div class="history-table-wrapper">
+                        <table class="history-table" id="history-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Exercise</th>
+                                    <th>Reps / Hold</th>
+                                    <th>Kcal</th>
+                                    <th>Time</th>
+                                    <th>Score</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-tbody">
+                                <tr>
+                                    <td colspan="7" class="empty-table-msg">No workout history logged. Select an
+                                        exercise to start.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section: Fitness Tools (BMI & Water Trackers) -->
+        <section id="tools" class="tools-section container-padding">
+            <div class="section-header text-center">
+                <span class="section-subtitle">Wellness Center</span>
+                <h2 class="section-title">INTEGRATED FITNESS TOOLS</h2>
+                <div class="neon-divider"></div>
+            </div>
+
+            <div class="tools-layout-grid">
+                <!-- BMI Calculator Card -->
+                <div class="tool-card glass-card" id="bmi-card">
+                    <div class="tool-card-header">
+                        <h3><i class="fa-solid fa-calculator"></i> BMI Calculator</h3>
+                        <p>Calculate your Body Mass Index (BMI) instantly.</p>
+                    </div>
+                    <div class="bmi-form">
+                        <div class="input-row">
+                            <div class="input-group">
+                                <label for="bmi-weight">Weight (kg)</label>
+                                <input type="number" id="bmi-weight" min="20" max="300" value="70">
+                            </div>
+                            <div class="input-group">
+                                <label for="bmi-height">Height (cm)</label>
+                                <input type="number" id="bmi-height" min="100" max="250" value="175">
+                            </div>
+                        </div>
+                        <button class="btn btn-primary btn-block" id="btn-calculate-bmi">Calculate BMI</button>
+                    </div>
+                    <div class="bmi-result-panel" id="bmi-result-panel">
+                        <div class="bmi-score-wrap">
+                            <span class="bmi-score-num" id="bmi-score">22.9</span>
+                            <span class="bmi-score-label" id="bmi-label">Normal</span>
+                        </div>
+                        <!-- BMI Visual Scale -->
+                        <div class="bmi-scale-bar-container">
+                            <div class="bmi-scale-bar">
+                                <span class="scale-section underweight" title="Underweight (< 18.5)"></span>
+                                <span class="scale-section normal" title="Normal (18.5 - 24.9)"></span>
+                                <span class="scale-section overweight" title="Overweight (25.0 - 29.9)"></span>
+                                <span class="scale-section obese" title="Obese (>= 30.0)"></span>
+                            </div>
+                            <div class="bmi-scale-marker" id="bmi-scale-marker" style="left: 50%;"></div>
+                        </div>
+                        <p class="bmi-advice-text" id="bmi-advice">You have a healthy body weight. Maintain a balanced
+                            diet and regular physical activity.</p>
+                    </div>
+                </div>
+
+                <!-- Water Intake Reminder Card -->
+                <div class="tool-card glass-card" id="water-card">
+                    <div class="tool-card-header">
+                        <h3><i class="fa-solid fa-glass-water"></i> Water Intake Tracker</h3>
+                        <p>Track daily hydration target. Target: 2.5 Liters (10 glasses)</p>
+                    </div>
+
+                    <div class="water-tracker-workspace">
+                        <div class="water-glass-container">
+                            <div class="water-bottle-visual">
+                                <div class="water-level" id="water-fluid" style="height: 0%;"></div>
+                                <div class="water-percentage-overlay" id="water-percent-val">0%</div>
+                            </div>
+                        </div>
+
+                        <div class="water-controls-panel">
+                            <div class="water-stats">
+                                <div class="water-stat-item">
+                                    <span class="water-stat-num" id="water-logged-glasses">0 / 10</span>
+                                    <span class="water-stat-label">Glasses</span>
+                                </div>
+                                <div class="water-stat-item">
+                                    <span class="water-stat-num" id="water-logged-ml">0 ml</span>
+                                    <span class="water-stat-label">Volume</span>
+                                </div>
+                            </div>
+                            <div class="water-buttons-row">
+                                <button class="btn btn-secondary water-btn" id="btn-water-minus"><i
+                                        class="fa-solid fa-minus"></i> 1 Glass</button>
+                                <button class="btn btn-accent water-btn" id="btn-water-plus"><i
+                                        class="fa-solid fa-plus"></i> 1 Glass</button>
+                            </div>
+                            <div class="water-tips-bubble">
+                                <i class="fa-solid fa-lightbulb text-accent"></i> <span id="water-tip">Hydration boosts
+                                    metabolism and workout performance!</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section: About & Contact -->
+        <section id="about" class="about-section container-padding">
+            <div class="about-grid">
+                <div class="about-text-content">
+                    <span class="section-subtitle">Who We Are</span>
+                    <h2 class="section-title">THE PULSE TECHNOLOGY</h2>
+                    <div class="neon-divider" style="margin-left: 0;"></div>
+                    <p>
+                        PULSE.AI leverages state-of-the-art WebGPU and WebGL accelerated models to detect and align
+                        human pose landmarks inside your browser. No server connection is ever made, meaning your webcam
+                        feed is 100% secure and private.
+                    </p>
+                    <p>
+                        Our mission is to democratize high-fidelity workout monitoring, providing visual indicators and
+                        real-time form warnings that were previously only available with expensive smart mirrors or
+                        personal coaching.
+                    </p>
+
+                    <div class="features-list">
+                        <div class="feature-item">
+                            <i class="fa-solid fa-shield-halved text-accent"></i>
+                            <div>
+                                <h4>On-device processing</h4>
+                                <p>Frames are evaluated frame-by-frame and immediately cleared. No video data is
+                                    uploaded.</p>
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <i class="fa-solid fa-bolt text-accent"></i>
+                            <div>
+                                <h4>Sub-30ms Inference latency</h4>
+                                <p>Optimized skeleton pipeline triggers accurate joint metrics without stutter.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="contact-card-container">
+                    <div class="contact-card glass-card">
+                        <h3>Contact Fitness Team</h3>
+                        <p>Have recommendations or feature requests for exercise profiles? Drop us a note!</p>
+                        <form id="contact-form" class="contact-form">
+                            <div class="input-group">
+                                <label for="contact-name">Name</label>
+                                <input type="text" id="contact-name" placeholder="John Doe" required>
+                            </div>
+                            <div class="input-group">
+                                <label for="contact-email">Email</label>
+                                <input type="email" id="contact-email" placeholder="john@example.com" required>
+                            </div>
+                            <div class="input-group">
+                                <label for="contact-message">Message</label>
+                                <textarea id="contact-message" rows="3"
+                                    placeholder="Tell us what you'd like to see next..." required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-block">Send Message</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Workout Summary Modal Overlay (Shows on finish workout) -->
+    <div class="modal-overlay" id="summary-modal">
+        <div class="modal-card glass-card">
+            <div class="modal-glowing-glow"></div>
+            <div class="modal-header">
+                <h2>WORKOUT COMPLETED!</h2>
+                <div class="badge badge-accent"><i class="fa-solid fa-trophy"></i> SESSION ACHIEVEMENTS</div>
+            </div>
+
+            <div class="modal-stats-grid">
+                <div class="modal-stat-box">
+                    <span class="modal-stat-val" id="modal-exercise-name">Pushups</span>
+                    <span class="modal-stat-label">Activity Type</span>
+                </div>
+                <div class="modal-stat-box">
+                    <span class="modal-stat-val" id="modal-total-reps">0</span>
+                    <span class="modal-stat-label">Total Reps/Hold</span>
+                </div>
+                <div class="modal-stat-box">
+                    <span class="modal-stat-val" id="modal-total-calories">0.0 kcal</span>
+                    <span class="modal-stat-label">Energy Burned</span>
+                </div>
+                <div class="modal-stat-box">
+                    <span class="modal-stat-val" id="modal-duration">00:00</span>
+                    <span class="modal-stat-label">Duration</span>
+                </div>
+                <div class="modal-stat-box">
+                    <span class="modal-stat-val" id="modal-score">0%</span>
+                    <span class="modal-stat-label">Performance Score</span>
+                </div>
+            </div>
+
+            <!-- Congratulatory message -->
+            <div class="congrats-panel">
+                <i class="fa-solid fa-face-smile-wink modal-congrats-icon text-accent"></i>
+                <p id="modal-congrats-message">Incredible effort! Your form consistency was outstanding. Keep up the
+                    momentum!</p>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn btn-primary" id="btn-close-modal">Back to Dashboard</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="toast" id="toast-notification">
+        <i class="fa-solid fa-bell toast-icon"></i>
+        <span class="toast-message" id="toast-msg">Hydration goal logged successfully!</span>
+    </div>
+
+    <footer class="main-footer glass-panel">
+        <div class="footer-container">
+            <p>&copy; 2026 PULSE.AI Fitness Technologies. All rights reserved.</p>
+            <div class="footer-links">
+                <a href="#home">Home</a>
+                <a href="#exercises">Exercises</a>
+                <a href="#dashboard">Dashboard</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Custom Script -->
+    <script src="script.js"></script>
+</body>
+
+</html>
